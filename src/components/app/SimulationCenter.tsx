@@ -119,7 +119,7 @@ export const SimulationCenter = ({
   return (
     <div className="p-4 sm:p-6 md:p-8 pt-4 sm:pt-6 pb-20 max-w-7xl mx-auto">
       {/* Top Telemetry Header */}
-      <div className="bg-[#0C0A14] text-ivory p-4 sm:p-5 rounded-lg border border-copper/30 shadow-lg mb-6">
+      <div className="bg-[#3A0D1C] text-ivory p-4 sm:p-5 rounded-lg border border-copper/30 shadow-lg mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -203,7 +203,7 @@ export const SimulationCenter = ({
 
           <div
             ref={eventListRef}
-            className="flex-1 p-4 overflow-y-auto space-y-3 font-mono text-xs bg-[#0E0B17] text-ivory/90 scrollbar-thin"
+            className="flex-1 p-4 overflow-y-auto space-y-3 font-mono text-xs bg-[#240610] text-ivory/90 scrollbar-thin"
           >
             {events.length === 0 ? (
               <div className="text-center py-20 text-ivory/40 text-xs">
@@ -213,7 +213,7 @@ export const SimulationCenter = ({
               events.map((evt, idx) => (
                 <div
                   key={evt.id || idx}
-                  className="p-3 rounded bg-[#0C0A14]/80 border border-copper/20 text-xs space-y-1"
+                  className="p-3 rounded bg-[#3A0D1C]/80 border border-copper/20 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between text-[10px]">
                     <div className="flex items-center gap-2">

@@ -261,7 +261,7 @@ export const AgentBuilder = () => {
             >
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded bg-[#0C0A14] text-copper flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+                  <div className="w-10 h-10 rounded bg-[#3A0D1C] text-copper flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
                     <Bot size={20} />
                   </div>
                   <div>

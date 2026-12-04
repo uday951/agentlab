@@ -132,7 +132,7 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
             </div>
             <h2 className="font-display text-[34px] sm:text-5xl font-bold leading-[1.03] tracking-[-0.035em]">
               Drop your agent into a world full of{' '}
-              <span className="font-serif italic font-normal tracking-normal bg-gradient-to-r from-copper-light via-[#C9B8FF] to-signal bg-clip-text text-transparent">
+              <span className="font-serif italic font-normal tracking-normal bg-gradient-to-r from-copper-light via-[#E7B48F] to-signal bg-clip-text text-transparent">
                 real people.
               </span>
             </h2>
@@ -209,7 +209,7 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
                   <Icon size={16} className="text-copper" />
                 </div>
               </div>
-              <div className="font-display text-[34px] leading-none font-bold mt-4 tracking-tight" style={{ color: k.color || '#16131F' }}>
+              <div className="font-display text-[34px] leading-none font-bold mt-4 tracking-tight" style={{ color: k.color || '#5A1830' }}>
                 {loaded ? k.value : <span className="inline-block w-10 h-8 rounded-lg bg-burgundy/5 animate-pulse" />}
               </div>
               <div className="text-[13px] font-medium text-burgundy/75 mt-2 leading-tight">{k.label}</div>
@@ -261,8 +261,8 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
                     <div
                       className="w-12 h-12 rounded-2xl flex items-center justify-center font-display font-bold text-lg flex-shrink-0"
                       style={{
-                        backgroundColor: score != null ? `${gradeColor(score)}14` : '#16131F08',
-                        color: score != null ? gradeColor(score) : '#16131F80',
+                        backgroundColor: score != null ? `${gradeColor(score)}14` : '#5A183008',
+                        color: score != null ? gradeColor(score) : '#5A183080',
                       }}
                     >
                       {r.summary?.grade || '…'}
@@ -279,7 +279,7 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
                         <span
                           key={p.personaId}
                           className="w-6 h-6 rounded-full border-2 border-white text-[11px] flex items-center justify-center"
-                          style={{ backgroundColor: p.success ? '#DCFCE7' : p.status === 'queued' ? '#F1F0EC' : '#FEE2E2' }}
+                          style={{ backgroundColor: p.success ? '#DCFCE7' : p.status === 'queued' ? '#EFE7DB' : '#FEE2E2' }}
                           title={`${p.label}: ${p.status}`}
                         >
                           {p.emoji}
@@ -315,13 +315,13 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={toughest} layout="vertical" margin={{ left: 0, right: 12 }}>
                   <XAxis type="number" domain={[0, 100]} hide />
-                  <YAxis type="category" dataKey="name" width={160} tick={{ fontSize: 12, fill: '#16131F' }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" width={160} tick={{ fontSize: 12, fill: '#5A1830' }} axisLine={false} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(124,92,255,0.06)' }}
+                    cursor={{ fill: 'rgba(182,106,69,0.06)' }}
                     formatter={(v: any) => [`${v}% pass`, 'Pass rate']}
-                    contentStyle={{ backgroundColor: '#0C0A14', color: '#F6F5F1', border: 'none', borderRadius: 12, fontSize: 12 }}
+                    contentStyle={{ backgroundColor: '#3A0D1C', color: '#F6F0E8', border: 'none', borderRadius: 12, fontSize: 12 }}
                   />
-                  <Bar dataKey="rate" radius={[0, 8, 8, 0]} barSize={12} background={{ fill: '#F1F0EC', radius: 8 }}>
+                  <Bar dataKey="rate" radius={[0, 8, 8, 0]} barSize={12} background={{ fill: '#EFE7DB', radius: 8 }}>
                     {toughest.map((t) => (
                       <Cell key={t.name} fill={gradeColor(t.rate)} />
                     ))}

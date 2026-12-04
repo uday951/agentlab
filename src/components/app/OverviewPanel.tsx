@@ -143,7 +143,7 @@ export const OverviewPanel = ({ onNavigate, onRunQuickDemo }: OverviewProps) => 
       </div>
 
       {/* AI Coding Benchmark Feature Banner */}
-      <div className="bg-gradient-to-r from-burgundy via-[#1D1830] to-burgundy text-ivory rounded p-5 mb-8 border border-copper/30 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-burgundy via-[#4A1224] to-burgundy text-ivory rounded p-5 mb-8 border border-copper/30 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-[10px] bg-copper text-burgundy font-mono font-bold px-2 py-0.5 rounded uppercase tracking-wider">
@@ -192,14 +192,14 @@ export const OverviewPanel = ({ onNavigate, onRunQuickDemo }: OverviewProps) => 
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} barSize={32}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E9E7E0" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#16131F' }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#16131F' }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8DFD0" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#5A1830' }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#5A1830' }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#16131F', color: '#F6F5F1', border: 'none', fontSize: 12, borderRadius: 4 }}
-                  cursor={{ fill: 'rgba(124,92,255,0.08)' }}
+                  contentStyle={{ backgroundColor: '#5A1830', color: '#F6F0E8', border: 'none', fontSize: 12, borderRadius: 4 }}
+                  cursor={{ fill: 'rgba(182,106,69,0.08)' }}
                 />
-                <Bar dataKey="val" fill="#16131F" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="val" fill="#5A1830" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

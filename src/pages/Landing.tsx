@@ -47,7 +47,7 @@ function Nav() {
     <div className="fixed top-0 inset-x-0 z-50 px-3 sm:px-6 pt-3">
       <nav
         className={`max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-5 h-14 rounded-2xl transition-all duration-300 ${
-          scrolled ? 'bg-[#0F0D18]/80 backdrop-blur-xl border border-white/10 shadow-2xl' : 'bg-transparent border border-transparent'
+          scrolled ? 'bg-[#2A0A15]/80 backdrop-blur-xl border border-white/10 shadow-2xl' : 'bg-transparent border border-transparent'
         }`}
       >
         <Logo light />
@@ -109,7 +109,7 @@ function Hero() {
             Your agent passed the demo.
             <br />
             Will it survive{' '}
-            <span className="font-serif italic font-normal tracking-normal bg-gradient-to-r from-copper-light via-[#C9B8FF] to-signal bg-clip-text text-transparent">
+            <span className="font-serif italic font-normal tracking-normal bg-gradient-to-r from-copper-light via-[#E7B48F] to-signal bg-clip-text text-transparent">
               real people?
             </span>
           </motion.h1>
@@ -364,8 +364,8 @@ function Reports() {
                   />
                   <defs>
                     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#9B83FF" />
-                      <stop offset="100%" stopColor="#C6F36B" />
+                      <stop offset="0%" stopColor="#CC8560" />
+                      <stop offset="100%" stopColor="#F0C27B" />
                     </linearGradient>
                   </defs>
                 </svg>
@@ -471,7 +471,7 @@ function FinalCTA() {
   return (
     <section className="px-3 sm:px-6 pb-6 bg-white">
       <div className="relative max-w-6xl mx-auto rounded-[36px] bg-burgundy-dark text-white overflow-hidden px-6 py-20 sm:py-28 text-center">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(124,92,255,0.35),transparent_60%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(182,106,69,0.35),transparent_60%)]" />
         <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-signal/15 blur-[100px] rounded-full" />
         <motion.div {...fadeUp} className="relative">
           <h2 className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.035em] leading-[1.02]">

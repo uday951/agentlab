@@ -89,7 +89,7 @@ export const StepWorld = (p: Props) => {
       </div>
 
       {/* Generated world */}
-      <div className="bg-gradient-to-br from-[#0C0A14] via-burgundy-dark to-[#1D1830] rounded-2xl p-5 sm:p-6 text-ivory mb-6 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#2A0A15] via-burgundy-dark to-[#4A1224] rounded-2xl p-5 sm:p-6 text-ivory mb-6 relative overflow-hidden">
         <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-copper/10 blur-3xl pointer-events-none" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 relative">
           <div>

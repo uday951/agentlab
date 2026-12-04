@@ -80,7 +80,7 @@ export const AppSidebar = ({ active, setActive, mobileMenuOpen, setMobileMenuOpe
       )}
 
       <aside
-        className={`w-64 bg-burgundy-dark h-screen fixed left-0 top-0 text-white flex flex-col border-r border-white/[0.06] z-50 transition-transform duration-300 ease-in-out ${
+        className={`w-64 bg-[#2A0A15] h-screen fixed left-0 top-0 text-white flex flex-col border-r border-white/[0.06] z-50 transition-transform duration-300 ease-in-out ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >

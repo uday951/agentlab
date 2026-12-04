@@ -33,13 +33,13 @@ export const LiveCallCard = ({ compact = false }: { compact?: boolean }) => {
   const visible = compact ? shown.slice(-3) : shown.slice(-5);
 
   return (
-    <div className="relative rounded-3xl bg-[#0F0D18]/90 border border-white/10 shadow-2xl shadow-copper/20 backdrop-blur-xl overflow-hidden text-left">
+    <div className="relative rounded-3xl bg-[#2A0A15]/90 border border-white/10 shadow-2xl shadow-copper/20 backdrop-blur-xl overflow-hidden text-left">
       {/* header */}
       <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07]">
         <div className="flex items-center gap-3">
           <div className="relative w-9 h-9 rounded-full bg-red-500/15 border border-red-500/40 flex items-center justify-center text-lg">
             😡
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-signal border-2 border-[#0F0D18]" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-signal border-2 border-[#2A0A15]" />
           </div>
           <div>
             <div className="text-sm font-semibold text-white leading-tight">Rahul Verma · Angry Customer</div>
