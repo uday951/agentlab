@@ -164,11 +164,25 @@ export interface RunEvent {
 async function j<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.success === false) throw new Error(body.error || body.message || `HTTP ${res.status}`);
+  // A 200 without a JSON `data` payload means the request hit something other than the
+  // AgentLab API (e.g. a static host returning index.html). Fail loudly instead of
+  // handing `undefined` to components.
+  if (body.data === undefined) throw new Error('AgentLab API not reachable at /api/arena — is the backend running?');
   return body.data as T;
 }
 
+const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+
+function normRun(r: any): LabRun {
+  return { ...r, personas: arr<any>(r?.personas).map((p) => ({ ...p, turns: arr(p?.turns), transcript: arr(p?.transcript) })) };
+}
+
+function normCatalog(c: any): Catalog {
+  return { ...c, domains: arr(c?.domains), personas: arr(c?.personas), defaultMoods: arr(c?.defaultMoods) };
+}
+
 export const labApi = {
-  catalog: () => fetch('/api/arena/catalog').then((r) => j<Catalog>(r)),
+  catalog: () => fetch('/api/arena/catalog').then((r) => j<Catalog>(r)).then(normCatalog),
   detect: (text: string) =>
     fetch('/api/arena/detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }).then((r) =>
       j<{ domainId: string }>(r)
@@ -184,8 +198,10 @@ export const labApi = {
       j<{ id: string }>(r)
     ),
   poll: (id: string, after: number) =>
-    fetch(`/api/arena/runs/${id}?after=${after}`).then((r) => j<{ run: LabRun; events: RunEvent[]; lastSeq: number }>(r)),
-  list: () => fetch('/api/arena/runs').then((r) => j<LabRun[]>(r)),
+    fetch(`/api/arena/runs/${id}?after=${after}`)
+      .then((r) => j<{ run: LabRun; events: RunEvent[]; lastSeq: number }>(r))
+      .then((d) => ({ ...d, run: normRun(d?.run), events: arr<RunEvent>(d?.events) })),
+  list: () => fetch('/api/arena/runs').then((r) => j<LabRun[]>(r)).then((l) => arr<any>(l).map(normRun)),
   cancel: (id: string) => fetch(`/api/arena/runs/${id}/cancel`, { method: 'POST' }),
   remove: (id: string) => fetch(`/api/arena/runs/${id}`, { method: 'DELETE' }),
 };
