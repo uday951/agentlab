@@ -114,9 +114,9 @@ export const LiveArena = ({ runId, onOpenReport, onRunningChange }: Props) => {
   const finished = run.status !== 'running';
 
   return (
-    <div className="bg-[#16070D] rounded-2xl overflow-hidden border border-copper/20 shadow-2xl text-ivory">
+    <div className="bg-[#08070E] rounded-2xl overflow-hidden border border-copper/20 shadow-2xl text-ivory">
       {/* Header */}
-      <div className="px-4 sm:px-6 py-4 border-b border-white/10 bg-gradient-to-r from-[#2A0A15] to-[#1A0810]">
+      <div className="px-4 sm:px-6 py-4 border-b border-white/10 bg-gradient-to-r from-[#0C0A14] to-[#0A0812]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="text-3xl">{run.world.icon}</div>
@@ -172,7 +172,7 @@ export const LiveArena = ({ runId, onOpenReport, onRunningChange }: Props) => {
                   p.status === 'queued'
                     ? 'rgba(255,255,255,0.08)'
                     : p.status === 'active'
-                      ? '#B66A45'
+                      ? '#7C5CFF'
                       : p.success
                         ? '#22C55E'
                         : p.status === 'breached'

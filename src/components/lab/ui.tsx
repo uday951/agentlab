@@ -82,7 +82,7 @@ export const ScoreRing = ({
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.1)' : '#5A18301a'} strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.1)' : '#16131F1a'} strokeWidth={stroke} fill="none" />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
@@ -148,11 +148,11 @@ export const MoodGauge = ({ value, size = 220 }: { value: number; size?: number 
         initial={false}
         animate={{ x2: nx, y2: ny }}
         transition={{ type: 'spring', stiffness: 80, damping: 14 }}
-        stroke="#F6F0E8"
+        stroke="#F6F5F1"
         strokeWidth={3}
         strokeLinecap="round"
       />
-      <circle cx={cx} cy={cy} r={7} fill="#F6F0E8" />
+      <circle cx={cx} cy={cy} r={7} fill="#F6F5F1" />
       <text x={cx - r} y={cy + 16} fill="rgba(246,240,232,0.5)" fontSize="9" fontFamily="JetBrains Mono" textAnchor="middle">
         calm
       </text>

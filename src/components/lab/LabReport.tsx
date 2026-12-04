@@ -59,7 +59,7 @@ export const LabReport = ({ runId, onRerun, onNewAgent, onCompare }: Props) => {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-br from-[#2A0A15] via-burgundy-dark to-[#4A1224] rounded-2xl p-6 sm:p-8 text-ivory relative overflow-hidden"
+        className="bg-gradient-to-br from-[#0C0A14] via-burgundy-dark to-[#1D1830] rounded-2xl p-6 sm:p-8 text-ivory relative overflow-hidden"
       >
         <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full blur-3xl pointer-events-none" style={{ backgroundColor: `${gradeColor(s.overall)}22` }} />
         <div className="relative flex flex-col lg:flex-row lg:items-center gap-8">
@@ -102,10 +102,10 @@ export const LabReport = ({ runId, onRerun, onNewAgent, onCompare }: Props) => {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radar} outerRadius="72%">
-                <PolarGrid stroke="#5A183020" />
-                <PolarAngleAxis dataKey="dim" tick={{ fontSize: 11, fill: '#5A1830', fontWeight: 600 }} />
+                <PolarGrid stroke="#16131F20" />
+                <PolarAngleAxis dataKey="dim" tick={{ fontSize: 11, fill: '#16131F', fontWeight: 600 }} />
                 <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                <Radar dataKey="v" stroke="#B66A45" fill="#B66A45" fillOpacity={0.35} strokeWidth={2} />
+                <Radar dataKey="v" stroke="#7C5CFF" fill="#7C5CFF" fillOpacity={0.35} strokeWidth={2} />
               </RadarChart>
             </ResponsiveContainer>
           </div>

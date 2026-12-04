@@ -81,6 +81,16 @@ export default function AppPage() {
     window.history.replaceState(null, '', u.toString());
   };
 
+  // Deep link from the landing page: /app?demo=1 launches the cinematic live demo.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get('demo') === '1') {
+      u.searchParams.delete('demo');
+      window.history.replaceState(null, '', u.toString());
+      runLiveDemo();
+    }
+  }, []);
+
   useEffect(() => {
     const check = () => api.getHealth().then(setHealth).catch(() => {});
     check();
@@ -191,13 +201,14 @@ export default function AppPage() {
   };
 
   return (
-    <div className="bg-ivory-dark min-h-screen text-burgundy overflow-x-hidden">
+    <div className="bg-ivory min-h-screen text-burgundy overflow-x-hidden">
       <AppSidebar
         active={active}
         setActive={(t) => (t === 'lab' ? newLabTest() : go(t))}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
         isSimulating={labLive || isSimulating}
+        onRunDemo={runLiveDemo}
       />
       <AppTopBar
         mobileMenuOpen={mobileMenuOpen}
@@ -210,10 +221,10 @@ export default function AppPage() {
       />
 
       {/* Main Content View */}
-      <main className="md:ml-64 pt-14 min-h-screen transition-all">
+      <main className="md:ml-64 pt-16 min-h-screen transition-all">
         {/* Explicit Database Offline / Unconfigured Notice */}
         {health && !health.database.connected && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs font-mono text-amber-900 flex items-center justify-between gap-3 sticky top-14 z-30 shadow-sm">
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs font-mono text-amber-900 flex items-center justify-between gap-3 sticky top-16 z-30 shadow-sm">
             <div className="flex items-center gap-2">
               <AlertTriangle size={15} className="text-amber-600 flex-shrink-0" />
               <span>

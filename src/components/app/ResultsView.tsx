@@ -190,14 +190,14 @@ export const ResultsView = ({ experimentId, onRunAgain }: ResultsViewProps) => {
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} barSize={28}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8DFD0" />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#5A1830' }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#5A1830' }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E9E7E0" />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#16131F' }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#16131F' }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#5A1830', color: '#F6F0E8', border: 'none', fontSize: 12, borderRadius: 4 }}
-                  cursor={{ fill: 'rgba(182,106,69,0.08)' }}
+                  contentStyle={{ backgroundColor: '#16131F', color: '#F6F5F1', border: 'none', fontSize: 12, borderRadius: 4 }}
+                  cursor={{ fill: 'rgba(124,92,255,0.08)' }}
                 />
-                <Bar dataKey="val" fill="#B8734F" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="val" fill="#7C5CFF" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

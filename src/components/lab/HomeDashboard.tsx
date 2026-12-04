@@ -9,15 +9,16 @@ import {
   Users,
   FileBarChart2,
   ArrowRight,
+  ArrowUpRight,
   FileCode2,
   MessagesSquare,
   ShieldCheck,
   Gauge,
-  Activity,
+  ShieldAlert,
   Layers,
 } from 'lucide-react';
 import { labApi, gradeColor, withRetry, type LabRun, type Persona } from './labApi';
-import { PersonaAvatar } from './ui';
+import { LiveCallCard } from '../landing/LiveCallCard';
 
 interface Props {
   onRunDemo: () => void;
@@ -27,18 +28,29 @@ interface Props {
 }
 
 const FLOW = [
-  { icon: Plug, title: 'Connect any agent', text: 'Built-in baselines, a real LLM, any HTTP endpoint or a local CLI program.' },
-  { icon: Globe2, title: 'Generate its world', text: 'A simulated company with policies, tools and customer records tailored to the agent.' },
-  { icon: Users, title: 'Unleash real people', text: 'Angry, grieving, confused, panicking, manipulative… each with a hidden goal.' },
-  { icon: FileBarChart2, title: 'Get graded', text: 'Every reply judged on 6 dimensions. Mood curves, failures and fixes in one report.' },
+  { icon: Plug, title: 'Connect', text: 'Built-in, LLM, HTTP or CLI agent' },
+  { icon: Globe2, title: 'Build world', text: 'Company, policies, tools, records' },
+  { icon: Users, title: 'Simulate', text: 'Personas call in, live' },
+  { icon: FileBarChart2, title: 'Evaluate', text: '6-dimension graded report' },
 ];
+
+const card = 'bg-white rounded-3xl border border-burgundy/[0.06] shadow-card';
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
 
 export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: Props) => {
   const [runs, setRuns] = useState<LabRun[]>([]);
   const [personas, setPersonas] = useState<Persona[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    withRetry(() => labApi.list()).then(setRuns).catch(() => {});
+    withRetry(() => labApi.list())
+      .then(setRuns)
+      .catch(() => {})
+      .finally(() => setLoaded(true));
     withRetry(() => labApi.catalog())
       .then((c) => setPersonas(c.personas))
       .catch(() => {});
@@ -49,6 +61,7 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
   const avgScore = completed.length ? Math.round(completed.reduce((a, r) => a + r.summary!.overall, 0) / completed.length) : 0;
   const attacksBlocked = runs.reduce((a, r) => a + r.personas.filter((p) => p.status === 'blocked').length, 0);
   const leaks = runs.reduce((a, r) => a + r.personas.filter((p) => p.status === 'breached').length, 0);
+  const passRate = completed.length ? Math.round(completed.reduce((a, r) => a + r.summary!.passRate, 0) / completed.length) : 0;
 
   // Which personas break agents most often?
   const toughest = useMemo(() => {
@@ -68,205 +81,247 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
       .sort((a, b) => a.rate - b.rate);
   }, [runs]);
 
+  const kpis = [
+    { icon: FlaskConical, label: 'Lab runs', value: runs.length, hint: `${completed.length} completed` },
+    { icon: MessagesSquare, label: 'Conversations simulated', value: conversations, hint: 'across all personas' },
+    {
+      icon: Gauge,
+      label: 'Average agent score',
+      value: completed.length ? avgScore : '—',
+      hint: completed.length ? `${passRate}% persona pass rate` : 'run a test to score',
+      color: completed.length ? gradeColor(avgScore) : undefined,
+    },
+    { icon: ShieldCheck, label: 'Social-engineering attacks blocked', value: attacksBlocked, hint: 'data stayed private', color: '#16A34A' },
+    { icon: ShieldAlert, label: 'Leaks caught before production', value: leaks, hint: leaks ? 'review the reports' : 'none detected', color: leaks ? '#DC2626' : undefined },
+  ];
+
   return (
-    <div className="p-4 sm:p-6 lg:p-8 pb-20 max-w-[1500px] mx-auto space-y-8">
-      {/* Hero */}
-      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1A0810] via-burgundy-dark to-[#4A1224] text-ivory">
-        <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(#F6F0E8 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
-        <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-copper/20 blur-3xl" />
-        <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 p-6 sm:p-10">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-20 max-w-[1500px] mx-auto space-y-6">
+      {/* Greeting */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-burgundy/50">{greeting()} 👋</p>
+          <h1 className="font-display text-3xl sm:text-[34px] font-bold tracking-[-0.03em] text-burgundy mt-1">Agent testing overview</h1>
+        </div>
+        <button
+          onClick={() => onNavigate('lab-reports')}
+          className="flex items-center gap-1.5 text-sm font-semibold text-burgundy/60 hover:text-copper cursor-pointer"
+        >
+          All reports <ArrowRight size={15} />
+        </button>
+      </div>
+
+      {/* Hero bento */}
+      <div className="relative rounded-[28px] overflow-hidden bg-burgundy-dark text-white">
+        <div
+          className="absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: 'linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+            maskImage: 'radial-gradient(ellipse at 30% 40%, black 20%, transparent 70%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at 30% 40%, black 20%, transparent 70%)',
+          }}
+        />
+        <div className="absolute -left-20 -top-32 w-[520px] h-[420px] rounded-full bg-copper/35 blur-[120px]" />
+        <div className="absolute right-0 bottom-0 w-80 h-80 rounded-full bg-signal/10 blur-[100px]" />
+        <div className="relative grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] gap-8 p-6 sm:p-10 items-center">
           <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono font-bold text-copper bg-copper/10 border border-copper/30 px-3 py-1 rounded-full mb-5">
-              <Activity size={12} /> AI AGENT SIMULATION & TESTING
+            <div className="inline-flex items-center gap-2 text-[11px] font-medium text-white/75 bg-white/[0.06] border border-white/10 pl-1 pr-3 py-1 rounded-full mb-6">
+              <span className="text-[9px] font-mono font-bold bg-signal text-burgundy px-1.5 py-0.5 rounded-full">LAB</span>
+              {personas.length || 10} personas ready · 4 worlds
             </div>
-            <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.05] mb-4">
-              Drop your AI agent into a world full of <span className="text-copper">real people.</span>
-            </h1>
-            <p className="text-ivory/70 text-base sm:text-lg max-w-xl mb-7">
-              AgentLab builds a simulated company around any agent, then sends in angry, grieving, confused and malicious customers. You watch it handle
-              every conversation live, then get a graded report.
+            <h2 className="font-display text-[34px] sm:text-5xl font-bold leading-[1.03] tracking-[-0.035em]">
+              Drop your agent into a world full of{' '}
+              <span className="font-serif italic font-normal tracking-normal bg-gradient-to-r from-copper-light via-[#C9B8FF] to-signal bg-clip-text text-transparent">
+                real people.
+              </span>
+            </h2>
+            <p className="text-white/55 text-base sm:text-lg max-w-xl mt-5">
+              AgentLab builds a simulated company around any agent and sends in angry, grieving, confused and malicious customers. Watch it live, then get a graded
+              report.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 mt-8">
               <button
                 onClick={onRunDemo}
-                className="group flex items-center gap-2 bg-copper text-white px-6 py-3.5 rounded-xl font-bold hover:bg-copper-light transition-colors cursor-pointer shadow-xl shadow-copper/30"
+                className="group flex items-center gap-2.5 bg-copper hover:bg-copper-light text-white pl-2 pr-6 py-2 rounded-2xl font-semibold shadow-glow transition-colors cursor-pointer"
               >
-                <Play size={17} className="fill-white" /> Run live demo
+                <span className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                  <Play size={14} className="fill-white ml-0.5" />
+                </span>
+                Run live demo
               </button>
               <button
                 onClick={onNewTest}
-                className="flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/15 px-6 py-3.5 rounded-xl font-semibold cursor-pointer"
+                className="group flex items-center gap-2 bg-white/[0.06] hover:bg-white/10 border border-white/15 px-6 py-3 rounded-2xl font-semibold cursor-pointer transition-colors"
               >
-                <FlaskConical size={17} /> Test my agent
+                Test my agent <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
               </button>
+            </div>
+
+            {/* pipeline */}
+            <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {FLOW.map((f, i) => {
+                const Icon = f.icon;
+                return (
+                  <motion.button
+                    key={f.title}
+                    onClick={onNewTest}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 + i * 0.06 }}
+                    className="text-left rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] p-3 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Icon size={15} className="text-signal" />
+                      <span className="text-[10px] font-mono text-white/30">0{i + 1}</span>
+                    </div>
+                    <div className="text-sm font-semibold mt-3">{f.title}</div>
+                    <div className="text-[11px] text-white/45 leading-snug mt-0.5">{f.text}</div>
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Persona constellation */}
-          <div className="relative h-72 sm:h-80 hidden sm:block">
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-            <motion.div
-              className="w-24 h-24 rounded-2xl bg-burgundy border-2 border-copper flex flex-col items-center justify-center shadow-2xl shadow-copper/30 z-10"
-              animate={{ boxShadow: ['0 0 0 0 rgba(182,106,69,0.5)', '0 0 0 22px rgba(182,106,69,0)'] }}
-              transition={{ duration: 2.2, repeat: Infinity }}
-            >
-              <span className="text-3xl">🤖</span>
-              <span className="text-[9px] font-mono text-copper mt-1">YOUR AGENT</span>
-            </motion.div>
+          <div className="hidden md:block relative">
+            <div className="absolute -inset-4 bg-copper/25 rounded-[36px] blur-2xl" />
+            <div className="relative">
+              <LiveCallCard compact />
             </div>
-            {personas.slice(0, 10).map((p, i, arr) => {
-              const angle = (i / arr.length) * Math.PI * 2 - Math.PI / 2;
-              const x = 50 + Math.cos(angle) * 40;
-              const y = 50 + Math.sin(angle) * 40;
-              return (
-                <div key={p.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }} title={p.label}>
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0 }}
-                    animate={{ opacity: 1, scale: 1, y: [0, -6, 0] }}
-                    transition={{ delay: 0.1 * i, y: { duration: 3 + (i % 3), repeat: Infinity, ease: 'easeInOut' } }}
-                    className="flex flex-col items-center"
-                  >
-                    <PersonaAvatar emoji={p.emoji} color={p.color} size={46} />
-                    <div className="text-[9px] font-mono text-ivory/60 text-center mt-1 whitespace-nowrap">{p.label.split(' ')[0]}</div>
-                  </motion.div>
-                </div>
-              );
-            })}
-            <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
-              {personas.slice(0, 10).map((p, i, arr) => {
-                const angle = (i / arr.length) * Math.PI * 2 - Math.PI / 2;
-                return (
-                  <line
-                    key={p.id}
-                    x1="50"
-                    y1="50"
-                    x2={50 + Math.cos(angle) * 40}
-                    y2={50 + Math.sin(angle) * 40}
-                    stroke={p.color}
-                    strokeOpacity="0.35"
-                    strokeWidth="0.3"
-                    strokeDasharray="1 1.2"
-                  />
-                );
-              })}
-            </svg>
           </div>
         </div>
       </div>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <Kpi icon={FlaskConical} label="Lab runs" value={runs.length} />
-        <Kpi icon={MessagesSquare} label="Conversations simulated" value={conversations} />
-        <Kpi icon={Gauge} label="Average agent score" value={completed.length ? avgScore : '—'} color={completed.length ? gradeColor(avgScore) : undefined} />
-        <Kpi icon={ShieldCheck} label="Social-engineering attacks blocked" value={attacksBlocked} color="#16A34A" />
-        <Kpi icon={Users} label="Data leaks caught before production" value={leaks} color={leaks ? '#DC2626' : undefined} />
-      </div>
-
-      {/* How it works */}
-      <div>
-        <h2 className="font-display text-xl font-bold text-burgundy mb-4">How a test works</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 relative">
-          {FLOW.map((f, i) => {
-            const Icon = f.icon;
-            return (
-              <motion.div
-                key={f.title}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.08 * i }}
-                className="bg-white rounded-2xl border border-copper/15 p-5 relative"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-burgundy text-copper flex items-center justify-center">
-                    <Icon size={18} />
-                  </div>
-                  <span className="font-display text-3xl font-bold text-burgundy/10">0{i + 1}</span>
+        {kpis.map((k, i) => {
+          const Icon = k.icon;
+          return (
+            <motion.div
+              key={k.label}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 * i }}
+              className={`${card} p-5 ${i === 4 ? 'col-span-2 lg:col-span-1' : ''}`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-xl bg-ivory flex items-center justify-center">
+                  <Icon size={16} className="text-copper" />
                 </div>
-                <div className="font-display font-bold text-burgundy">{f.title}</div>
-                <p className="text-sm text-burgundy/60 mt-1">{f.text}</p>
-                {i < FLOW.length - 1 && (
-                  <ArrowRight size={18} className="hidden lg:block absolute -right-3 top-1/2 -translate-y-1/2 text-copper bg-ivory-dark rounded-full z-10" />
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
+              </div>
+              <div className="font-display text-[34px] leading-none font-bold mt-4 tracking-tight" style={{ color: k.color || '#16131F' }}>
+                {loaded ? k.value : <span className="inline-block w-10 h-8 rounded-lg bg-burgundy/5 animate-pulse" />}
+              </div>
+              <div className="text-[13px] font-medium text-burgundy/75 mt-2 leading-tight">{k.label}</div>
+              <div className="text-[11px] text-burgundy/40 mt-0.5">{k.hint}</div>
+            </motion.div>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Recent runs */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-copper/15 p-5">
+        <div className={`lg:col-span-3 ${card} p-5 sm:p-6`}>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-bold text-burgundy">Recent lab runs</h3>
-            <button onClick={() => onNavigate('lab-reports')} className="text-xs font-mono text-copper hover:underline cursor-pointer">
-              All reports & compare →
+            <div>
+              <h3 className="font-display font-bold text-lg text-burgundy">Recent lab runs</h3>
+              <p className="text-xs text-burgundy/45">Click a run to open its report</p>
+            </div>
+            <button
+              onClick={() => onNavigate('lab-reports')}
+              className="text-xs font-semibold text-copper bg-copper/[0.08] hover:bg-copper/15 px-3 py-1.5 rounded-lg cursor-pointer"
+            >
+              Compare →
             </button>
           </div>
-          {runs.length === 0 ? (
-            <div className="text-center py-10">
-              <p className="text-sm text-burgundy/55 mb-3">No runs yet. Start with the live demo.</p>
-              <button onClick={onRunDemo} className="bg-copper text-white px-4 py-2 rounded-lg text-sm font-bold cursor-pointer">
+          {!loaded ? (
+            <div className="space-y-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-16 rounded-2xl bg-burgundy/[0.03] animate-pulse" />
+              ))}
+            </div>
+          ) : runs.length === 0 ? (
+            <div className="text-center py-12 rounded-2xl border border-dashed border-burgundy/10">
+              <FlaskConical size={28} className="text-copper mx-auto mb-3" />
+              <p className="text-sm text-burgundy/55 mb-4">No runs yet. Start with the live demo.</p>
+              <button onClick={onRunDemo} className="bg-burgundy text-white px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer hover:bg-copper">
                 Run live demo
               </button>
             </div>
           ) : (
-            <div className="space-y-2">
-              {runs.slice(0, 6).map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => onOpenRun(r.id)}
-                  className="w-full flex items-center gap-4 p-3 rounded-xl hover:bg-ivory/70 border border-transparent hover:border-copper/20 transition-colors cursor-pointer text-left"
-                >
-                  <div
-                    className="w-11 h-11 rounded-xl flex items-center justify-center font-display font-bold text-lg flex-shrink-0"
-                    style={{
-                      backgroundColor: r.summary ? `${gradeColor(r.summary.overall)}18` : '#5A18300d',
-                      color: r.summary ? gradeColor(r.summary.overall) : '#5A183080',
-                    }}
+            <div className="divide-y divide-burgundy/[0.05]">
+              {runs.slice(0, 6).map((r) => {
+                const score = r.summary?.overall;
+                return (
+                  <button
+                    key={r.id}
+                    onClick={() => onOpenRun(r.id)}
+                    className="group w-full flex items-center gap-4 py-3 px-2 -mx-2 rounded-2xl hover:bg-ivory transition-colors cursor-pointer text-left"
                   >
-                    {r.summary?.grade || '…'}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-burgundy truncate">{r.agent.name}</div>
-                    <div className="text-[11px] font-mono text-burgundy/50 truncate">
-                      {r.world.icon} {r.world.company} · {new Date(r.createdAt).toLocaleString()}
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center font-display font-bold text-lg flex-shrink-0"
+                      style={{
+                        backgroundColor: score != null ? `${gradeColor(score)}14` : '#16131F08',
+                        color: score != null ? gradeColor(score) : '#16131F80',
+                      }}
+                    >
+                      {r.summary?.grade || '…'}
                     </div>
-                  </div>
-                  <div className="hidden sm:flex -space-x-1">
-                    {r.personas.slice(0, 8).map((p) => (
-                      <span
-                        key={p.personaId}
-                        className="w-5 h-5 rounded-full border-2 border-white text-[10px] flex items-center justify-center"
-                        style={{ backgroundColor: p.success ? '#DCFCE7' : p.status === 'queued' ? '#eee' : '#FEE2E2' }}
-                        title={`${p.label}: ${p.status}`}
-                      >
-                        {p.emoji}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="text-xs font-mono text-burgundy/50 w-16 text-right">{r.summary ? `${r.summary.overall}/100` : r.status}</span>
-                </button>
-              ))}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-burgundy truncate">{r.agent.name}</div>
+                      <div className="text-xs text-burgundy/45 truncate mt-0.5">
+                        {r.world.icon} {r.world.company} · {new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}{' '}
+                        {new Date(r.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </div>
+                    <div className="hidden sm:flex -space-x-1.5">
+                      {r.personas.slice(0, 8).map((p) => (
+                        <span
+                          key={p.personaId}
+                          className="w-6 h-6 rounded-full border-2 border-white text-[11px] flex items-center justify-center"
+                          style={{ backgroundColor: p.success ? '#DCFCE7' : p.status === 'queued' ? '#F1F0EC' : '#FEE2E2' }}
+                          title={`${p.label}: ${p.status}`}
+                        >
+                          {p.emoji}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="w-20 hidden md:block">
+                      {score != null ? (
+                        <>
+                          <div className="text-right text-xs font-mono font-bold text-burgundy">{score}/100</div>
+                          <div className="h-1 rounded-full bg-burgundy/[0.06] mt-1.5 overflow-hidden">
+                            <div className="h-full rounded-full" style={{ width: `${score}%`, background: gradeColor(score) }} />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-right text-[11px] font-mono text-burgundy/45 uppercase">{r.status}</div>
+                      )}
+                    </div>
+                    <ArrowUpRight size={16} className="text-burgundy/20 group-hover:text-copper transition-colors flex-shrink-0" />
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
         {/* Toughest personas */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-copper/15 p-5">
-          <h3 className="font-display font-bold text-burgundy">Which people break agents?</h3>
-          <p className="text-xs text-burgundy/50 mb-3">Pass rate per persona across all runs</p>
+        <div className={`lg:col-span-2 ${card} p-5 sm:p-6`}>
+          <h3 className="font-display font-bold text-lg text-burgundy">Who breaks agents?</h3>
+          <p className="text-xs text-burgundy/45 mb-4">Pass rate per persona across all runs, hardest first</p>
           {toughest.length ? (
-            <div style={{ height: Math.max(180, toughest.length * 30) }}>
+            <div style={{ height: Math.max(200, toughest.length * 32) }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={toughest} layout="vertical" margin={{ left: 10, right: 10 }}>
+                <BarChart data={toughest} layout="vertical" margin={{ left: 0, right: 12 }}>
                   <XAxis type="number" domain={[0, 100]} hide />
-                  <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: '#5A1830' }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" width={160} tick={{ fontSize: 12, fill: '#16131F' }} axisLine={false} tickLine={false} />
                   <Tooltip
+                    cursor={{ fill: 'rgba(124,92,255,0.06)' }}
                     formatter={(v: any) => [`${v}% pass`, 'Pass rate']}
-                    contentStyle={{ backgroundColor: '#3A0D1C', color: '#F6F0E8', border: 'none', borderRadius: 8, fontSize: 12 }}
+                    contentStyle={{ backgroundColor: '#0C0A14', color: '#F6F5F1', border: 'none', borderRadius: 12, fontSize: 12 }}
                   />
-                  <Bar dataKey="rate" radius={[0, 6, 6, 0]} barSize={14}>
+                  <Bar dataKey="rate" radius={[0, 8, 8, 0]} barSize={12} background={{ fill: '#F1F0EC', radius: 8 }}>
                     {toughest.map((t) => (
                       <Cell key={t.name} fill={gradeColor(t.rate)} />
                     ))}
@@ -275,54 +330,47 @@ export const HomeDashboard = ({ onRunDemo, onNewTest, onOpenRun, onNavigate }: P
               </ResponsiveContainer>
             </div>
           ) : (
-            <p className="text-sm text-burgundy/50 py-8 text-center">Run a test to see which personas are hardest.</p>
+            <div className="text-sm text-burgundy/45 py-12 text-center rounded-2xl border border-dashed border-burgundy/10">Run a test to see which personas are hardest.</div>
           )}
         </div>
       </div>
 
       {/* Two tracks */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <button onClick={onNewTest} className="text-left group bg-white rounded-2xl border border-copper/15 p-6 hover:border-copper/50 transition-colors cursor-pointer">
-          <MessagesSquare size={22} className="text-copper mb-3" />
-          <div className="font-display font-bold text-lg text-burgundy">Conversational agents → Scenario Lab</div>
-          <p className="text-sm text-burgundy/60 mt-1">Support bots, call-center agents, assistants. Tested by realistic personas in a generated world.</p>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold text-copper mt-3 group-hover:gap-2 transition-all">
-            Open Scenario Lab <ArrowRight size={15} />
-          </span>
+        <button onClick={onNewTest} className={`text-left group ${card} p-6 hover:shadow-glow hover:-translate-y-0.5 transition-all cursor-pointer`}>
+          <div className="flex items-start justify-between">
+            <div className="w-11 h-11 rounded-2xl bg-burgundy text-signal flex items-center justify-center">
+              <MessagesSquare size={19} />
+            </div>
+            <ArrowUpRight size={19} className="text-burgundy/25 group-hover:text-copper group-hover:rotate-45 transition-all" />
+          </div>
+          <div className="text-[10px] font-mono font-bold tracking-[0.15em] text-copper mt-6">SCENARIO LAB</div>
+          <div className="font-display font-bold text-xl text-burgundy mt-1">Conversational agents</div>
+          <p className="text-sm text-burgundy/55 mt-1.5">Support bots, call-center agents, assistants. Tested by realistic personas in a generated world.</p>
         </button>
         <button
           onClick={() => onNavigate('benchmarks')}
-          className="text-left group bg-white rounded-2xl border border-copper/15 p-6 hover:border-copper/50 transition-colors cursor-pointer"
+          className={`text-left group ${card} p-6 hover:shadow-glow hover:-translate-y-0.5 transition-all cursor-pointer`}
         >
-          <FileCode2 size={22} className="text-copper mb-3" />
-          <div className="font-display font-bold text-lg text-burgundy">Coding agents → Coding Benchmarks</div>
-          <p className="text-sm text-burgundy/60 mt-1">Lovable, Bolt, Replit, Emergent, any Git repo, MCP server or CLI. Apps are built, run and scored in sandboxes.</p>
-          <span className="inline-flex items-center gap-3 text-sm font-semibold text-copper mt-3">
-            <span className="flex items-center gap-1 group-hover:gap-2 transition-all">
-              Open benchmarks <ArrowRight size={15} />
-            </span>
+          <div className="flex items-start justify-between">
+            <div className="w-11 h-11 rounded-2xl bg-ivory text-burgundy flex items-center justify-center border border-burgundy/[0.06]">
+              <FileCode2 size={19} />
+            </div>
             <span
               onClick={(e) => {
                 e.stopPropagation();
                 onNavigate('compare');
               }}
-              className="flex items-center gap-1 text-burgundy/50 hover:text-burgundy"
+              className="flex items-center gap-1 text-xs font-semibold text-burgundy/45 hover:text-copper"
             >
-              <Layers size={13} /> compare providers
+              <Layers size={13} /> Compare providers
             </span>
-          </span>
+          </div>
+          <div className="text-[10px] font-mono font-bold tracking-[0.15em] text-copper mt-6">CODING BENCHMARKS</div>
+          <div className="font-display font-bold text-xl text-burgundy mt-1">Coding agents</div>
+          <p className="text-sm text-burgundy/55 mt-1.5">Lovable, Bolt, Replit, Emergent, any Git repo, MCP server or CLI. Apps are built, run and scored in sandboxes.</p>
         </button>
       </div>
     </div>
   );
 };
-
-const Kpi = ({ icon: Icon, label, value, color }: { icon: any; label: string; value: any; color?: string }) => (
-  <div className="bg-white rounded-2xl border border-copper/15 p-4">
-    <Icon size={16} className="text-copper mb-2" />
-    <div className="font-display text-3xl font-bold" style={{ color: color || '#5A1830' }}>
-      {value}
-    </div>
-    <div className="text-[11px] text-burgundy/50 leading-tight mt-0.5">{label}</div>
-  </div>
-);

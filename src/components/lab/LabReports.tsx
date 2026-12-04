@@ -93,7 +93,7 @@ export const LabReports = ({ onOpen, onNewTest }: Props) => {
                 return (
                   <div key={r.id} className="text-center">
                     <div className="relative inline-block">
-                      <ScoreRing score={r.summary!.overall} label={r.summary!.grade} size={110} color={i === 0 ? '#B66A45' : '#5A1830'} />
+                      <ScoreRing score={r.summary!.overall} label={r.summary!.grade} size={110} color={i === 0 ? '#7C5CFF' : '#16131F'} />
                       {win && <Trophy size={20} className="absolute -top-1 -right-1 text-amber-500" />}
                     </div>
                     <div className="font-display font-bold text-burgundy mt-2 text-sm">{r.agent.name}</div>
@@ -107,13 +107,13 @@ export const LabReports = ({ onOpen, onNewTest }: Props) => {
             <div className="lg:col-span-3 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dimData} barGap={3}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8DFD0" />
-                  <XAxis dataKey="dim" tick={{ fontSize: 11, fill: '#5A1830' }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#5A1830' }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ backgroundColor: '#3A0D1C', color: '#F6F0E8', border: 'none', borderRadius: 8, fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E9E7E0" />
+                  <XAxis dataKey="dim" tick={{ fontSize: 11, fill: '#16131F' }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#16131F' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0C0A14', color: '#F6F5F1', border: 'none', borderRadius: 8, fontSize: 12 }} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="A" name={A.agent.name} fill="#B66A45" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="B" name={B.agent.name} fill="#5A1830" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="A" name={A.agent.name} fill="#7C5CFF" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="B" name={B.agent.name} fill="#16131F" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -124,7 +124,7 @@ export const LabReports = ({ onOpen, onNewTest }: Props) => {
               <thead>
                 <tr className="font-mono text-[10px] uppercase tracking-wider text-burgundy/45 border-b border-copper/15">
                   <th className="text-left py-2">Persona</th>
-                  <th className="text-left py-2" style={{ color: '#B66A45' }}>
+                  <th className="text-left py-2" style={{ color: '#7C5CFF' }}>
                     {A.agent.name}
                   </th>
                   <th className="text-left py-2">{B.agent.name}</th>
@@ -185,7 +185,7 @@ export const LabReports = ({ onOpen, onNewTest }: Props) => {
                 checked={on}
                 disabled={!r.summary}
                 onChange={() => toggle(r.id)}
-                className="w-4 h-4 accent-[#B66A45] cursor-pointer"
+                className="w-4 h-4 accent-[#7C5CFF] cursor-pointer"
                 title="Select to compare"
               />
               <div className="w-12 flex justify-center">

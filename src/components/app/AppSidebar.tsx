@@ -13,7 +13,10 @@ import {
   Layers,
   FlaskConical,
   FileBarChart2,
+  ChevronDown,
+  ArrowUpRight,
 } from 'lucide-react';
+import { useState } from 'react';
 
 export const navGroups = [
   {
@@ -36,6 +39,7 @@ export const navGroups = [
   },
   {
     title: 'Advanced Engine',
+    collapsible: true,
     items: [
       { id: 'agents', icon: Bot, label: 'Agent Registry' },
       { id: 'worlds', icon: Globe, label: 'Worlds' },
@@ -62,82 +66,127 @@ interface SidebarProps {
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (v: boolean) => void;
   isSimulating?: boolean;
+  onRunDemo?: () => void;
 }
 
-export const AppSidebar = ({ active, setActive, mobileMenuOpen, setMobileMenuOpen, isSimulating }: SidebarProps) => (
-  <>
-    {mobileMenuOpen && (
-      <div onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden transition-opacity" />
-    )}
+export const AppSidebar = ({ active, setActive, mobileMenuOpen, setMobileMenuOpen, isSimulating, onRunDemo }: SidebarProps) => {
+  const advancedActive = navGroups.find((g: any) => g.collapsible)?.items.some((i) => i.id === active);
+  const [openAdvanced, setOpenAdvanced] = useState(!!advancedActive);
 
-    <div
-      className={`w-64 bg-[#2A0A15] h-screen fixed left-0 top-0 text-ivory flex flex-col border-r border-copper/15 z-50 transition-transform duration-300 ease-in-out ${
-        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-      }`}
-    >
-      <div className="px-5 h-16 border-b border-white/5 flex items-center justify-between">
-        <a href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-copper flex items-center justify-center shadow-lg shadow-copper/30">
-            <FlaskConical size={16} className="text-white" />
-          </div>
-          <div>
-            <div className="font-display font-bold text-lg leading-none tracking-tight group-hover:text-copper transition-colors">AgentLab</div>
-            <div className="text-[9px] font-mono text-ivory/40 tracking-wider mt-0.5">AGENT TESTING PLATFORM</div>
-          </div>
-        </a>
-        <button onClick={() => setMobileMenuOpen(false)} className="md:hidden text-ivory/60 hover:text-ivory p-1 cursor-pointer">
-          <X size={18} />
-        </button>
-      </div>
+  return (
+    <>
+      {mobileMenuOpen && (
+        <div onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden transition-opacity" />
+      )}
 
-      <nav className="flex-1 py-4 px-3 overflow-y-auto space-y-5">
-        {navGroups.map((g, gi) => (
-          <div key={gi}>
-            {g.title && <div className="px-3 mb-1.5 text-[10px] font-mono uppercase tracking-[0.15em] text-ivory/30">{g.title}</div>}
-            <div className="space-y-0.5">
-              {g.items.map((item: any) => {
-                const Icon = item.icon;
-                const isActive = active === item.id;
-                const live = item.id === 'lab' && isSimulating;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      setActive(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`cursor-pointer w-full flex items-center justify-between px-3 py-2 text-[13px] font-sans rounded-lg transition-all ${
-                      isActive ? 'bg-copper/15 text-ivory font-semibold shadow-inner' : 'text-ivory/55 hover:text-ivory hover:bg-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon size={16} className={isActive ? 'text-copper' : ''} />
-                      <span>{item.label}</span>
-                    </div>
-                    {live ? (
-                      <span className="flex items-center gap-1 text-[9px] font-mono font-bold text-red-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> LIVE
-                      </span>
-                    ) : item.badge ? (
-                      <span className="text-[9px] font-mono font-bold bg-copper text-white px-1.5 py-0.5 rounded">{item.badge}</span>
-                    ) : null}
-                  </button>
-                );
-              })}
+      <aside
+        className={`w-64 bg-burgundy-dark h-screen fixed left-0 top-0 text-white flex flex-col border-r border-white/[0.06] z-50 transition-transform duration-300 ease-in-out ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        }`}
+      >
+        {/* ambient glow */}
+        <div className="pointer-events-none absolute -top-24 -left-16 w-64 h-64 rounded-full bg-copper/20 blur-3xl" />
+
+        <div className="relative px-5 h-16 flex items-center justify-between">
+          <a href="/" className="flex items-center gap-2.5 group">
+            <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-copper-light to-copper-dark flex items-center justify-center shadow-glow">
+              <FlaskConical size={15} className="text-white" />
             </div>
-          </div>
-        ))}
-      </nav>
-
-      <div className="p-4 border-t border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-copper to-copper-dark flex items-center justify-center font-bold text-white text-xs">AL</div>
-          <div className="overflow-hidden">
-            <div className="text-xs font-sans text-ivory truncate">Major Project Workspace</div>
-            <div className="text-[10px] text-ivory/40 font-mono truncate">Evaluation Admin</div>
-          </div>
+            <div>
+              <div className="font-display font-bold text-[17px] leading-none tracking-tight">AgentLab</div>
+              <div className="text-[9px] font-mono text-white/35 tracking-[0.18em] mt-1">AGENT TESTING</div>
+            </div>
+          </a>
+          <button onClick={() => setMobileMenuOpen(false)} className="md:hidden text-white/60 hover:text-white p-1 cursor-pointer">
+            <X size={18} />
+          </button>
         </div>
-      </div>
-    </div>
-  </>
-);
+
+        <nav className="relative flex-1 py-3 px-3 overflow-y-auto space-y-5">
+          {navGroups.map((g: any, gi) => {
+            const collapsed = g.collapsible && !openAdvanced;
+            return (
+              <div key={gi}>
+                {g.title &&
+                  (g.collapsible ? (
+                    <button
+                      onClick={() => setOpenAdvanced((o) => !o)}
+                      className="w-full flex items-center justify-between px-3 mb-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-white/30 hover:text-white/60 cursor-pointer"
+                    >
+                      {g.title}
+                      <ChevronDown size={12} className={`transition-transform ${openAdvanced ? '' : '-rotate-90'}`} />
+                    </button>
+                  ) : (
+                    <div className="px-3 mb-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-white/30">{g.title}</div>
+                  ))}
+                {!collapsed && (
+                  <div className="space-y-0.5">
+                    {g.items.map((item: any) => {
+                      const Icon = item.icon;
+                      const isActive = active === item.id;
+                      const live = item.id === 'lab' && isSimulating;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => {
+                            setActive(item.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`group relative cursor-pointer w-full flex items-center justify-between px-3 py-2 text-[13px] rounded-xl transition-all ${
+                            isActive ? 'bg-white/[0.08] text-white font-semibold' : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          {isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-copper-light" />}
+                          <div className="flex items-center gap-3">
+                            <Icon size={16} className={isActive ? 'text-copper-light' : 'text-white/40 group-hover:text-white/70'} />
+                            <span>{item.label}</span>
+                          </div>
+                          {live ? (
+                            <span className="flex items-center gap-1 text-[9px] font-mono font-bold text-signal">
+                              <span className="w-1.5 h-1.5 rounded-full bg-signal animate-pulse" /> LIVE
+                            </span>
+                          ) : item.badge ? (
+                            <span className="text-[9px] font-mono font-bold bg-signal text-burgundy px-1.5 py-0.5 rounded-md">{item.badge}</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Demo card */}
+        {onRunDemo && (
+          <div className="relative mx-3 mb-3 rounded-2xl p-4 overflow-hidden border border-white/[0.08] bg-gradient-to-br from-copper/25 via-copper/10 to-transparent">
+            <div className="text-[13px] font-semibold">See it in action</div>
+            <p className="text-[11px] text-white/50 mt-0.5 leading-snug">8 personas vs. a reference agent in a live call center.</p>
+            <button
+              onClick={() => {
+                onRunDemo();
+                setMobileMenuOpen(false);
+              }}
+              disabled={isSimulating}
+              className="mt-3 w-full flex items-center justify-center gap-1.5 bg-white text-burgundy text-xs font-bold py-2 rounded-lg hover:bg-signal transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Play size={11} className="fill-burgundy" /> {isSimulating ? 'Simulation running…' : 'Run live demo'}
+            </button>
+          </div>
+        )}
+
+        <div className="relative px-4 py-3.5 border-t border-white/[0.06] flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-signal to-copper-light flex items-center justify-center font-bold text-burgundy text-[11px]">AL</div>
+          <div className="overflow-hidden flex-1">
+            <div className="text-xs text-white truncate">Major Project Workspace</div>
+            <div className="text-[10px] text-white/35 font-mono truncate">Evaluation admin</div>
+          </div>
+          <a href="/" title="Back to site" className="text-white/30 hover:text-white">
+            <ArrowUpRight size={15} />
+          </a>
+        </div>
+      </aside>
+    </>
+  );
+};

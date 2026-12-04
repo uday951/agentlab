@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -17,22 +17,22 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #F6F0E8; /* ivory */
+  background: #F6F5F1; /* ivory */
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #5A1830; /* burgundy */
+  background: #16131F; /* burgundy */
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #7A2848; /* burgundy-light */
+  background: #2B2640; /* burgundy-light */
 }
 
 /* Selection Color */
 ::selection {
-  background-color: #5A1830; /* burgundy */
-  color: #F6F0E8; /* ivory */
+  background-color: #16131F; /* burgundy */
+  color: #F6F5F1; /* ivory */
 }
 
 /* Fade-in Animation */
