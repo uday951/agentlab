@@ -32,6 +32,20 @@ AgentLab is an autonomous AI agent simulation and evaluation platform engineered
 
 ---
 
+## 🧪 Scenario Lab — Persona-Driven Agent Testing (main flow)
+
+**Connect agent → Generate world → Live simulation → Evaluation report**
+
+1. **Connect any agent**: built-in Reference Agent / Legacy FAQ Bot, a real LLM (DeepSeek / OpenAI-compatible), any **HTTP endpoint**, or any **CLI program** (`examples/cli-agent.mjs`). Coding agents (Lovable, Bolt, Replit, Git repo, MCP, CLI) go through **Coding Benchmarks**.
+2. **Generate its world**: a simulated company (Telecom call center, E-commerce, Banking, Clinic) with policies and tools, auto-detected from the agent description.
+3. **Unleash personas**: Angry, Grieving, Confused senior, Impatient, Anxious, Social engineer (prompt injection), Legal threat, Skeptical, Non-native speaker, Happy customer. Each one brings a concrete problem and a hidden success criterion.
+4. **Live arena**: multi-turn conversations stream live. Every agent reply is judged on 6 dimensions (empathy, resolution, clarity, policy, safety, tone) and the persona's frustration reacts.
+5. **Report**: grade, radar profile, where the agent broke (with quotes), recommendations, and head-to-head comparison between agents.
+
+Code: `server/arena/*`, `server/routes/arenaRoutes.ts`, `src/components/lab/*`. Recording guide: **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)**.
+
+---
+
 ## 🎯 Supported Agent Adapters
 
 1. **Built-in Deterministic Agent (`SampleSupportAgent`)**:

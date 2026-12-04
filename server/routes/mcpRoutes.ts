@@ -21,6 +21,7 @@ const pkceSessionStore = new Map<
     clientId: string;
     clientSecret?: string;
     tokenEndpoint: string;
+    resource?: string;
     serverUrl: string;
     redirectUri: string;
     displayName: string;
@@ -310,9 +311,14 @@ export function createMcpRouter(storage: IStorageStore): Router {
 
       if (conn.encryptedCredentials) {
         try {
-          const creds = authManager.decryptCredentials<any>(conn.encryptedCredentials);
-          bearerToken = creds.accessToken || creds.bearerToken;
-          apiKey = creds.apiKey;
+          const auth = await authManager.resolveConnectionAuth(conn, {
+            onRefreshed: async (enc) => {
+              conn.encryptedCredentials = enc;
+              await storage.saveMcpConnection(conn);
+            },
+          });
+          bearerToken = auth.bearerToken;
+          apiKey = auth.apiKey;
         } catch {
           // Keep existing
         }
@@ -412,9 +418,14 @@ export function createMcpRouter(storage: IStorageStore): Router {
       let bearerToken: string | undefined;
       let apiKey: string | undefined;
       if (conn.encryptedCredentials) {
-        const creds = authManager.decryptCredentials<any>(conn.encryptedCredentials);
-        bearerToken = creds.accessToken || creds.bearerToken;
-        apiKey = creds.apiKey;
+        const auth = await authManager.resolveConnectionAuth(conn, {
+          onRefreshed: async (enc) => {
+            conn.encryptedCredentials = enc;
+            await storage.saveMcpConnection(conn);
+          },
+        });
+        bearerToken = auth.bearerToken;
+        apiKey = auth.apiKey;
       }
 
       const client = new UniversalMcpClient({
@@ -508,11 +519,13 @@ export function createMcpRouter(storage: IStorageStore): Router {
       const state = `state-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
 
       // Save PKCE session
+      const resource = metadata.resource || serverUrl.replace(/\/+$/, '');
       pkceSessionStore.set(state, {
         codeVerifier,
         clientId,
         clientSecret,
         tokenEndpoint: metadata.token_endpoint,
+        resource,
         serverUrl,
         redirectUri,
         displayName,
@@ -522,9 +535,13 @@ export function createMcpRouter(storage: IStorageStore): Router {
         createdAt: Date.now(),
       });
 
-      // Filter to approved scopes
-      const scopes = metadata.scopes_supported && metadata.scopes_supported.length > 0
-        ? metadata.scopes_supported.filter((s) => !['openid', 'profile', 'email'].includes(s) || s === 'offline')
+      // Prefer Protected Resource scopes (e.g. lovable:mcp) and merge with AS scopes
+      const rawScopes = metadata.resource_scopes_supported && metadata.resource_scopes_supported.length > 0
+        ? Array.from(new Set([...metadata.resource_scopes_supported, ...(metadata.scopes_supported || [])]))
+        : metadata.scopes_supported;
+
+      const scopes = rawScopes && rawScopes.length > 0
+        ? rawScopes.filter((s) => !['openid', 'profile', 'email'].includes(s) || s === 'offline')
         : ['projects:read', 'projects:write', 'workspaces:read'];
 
       const authUrl = authManager.buildAuthorizationUrl({
@@ -534,6 +551,7 @@ export function createMcpRouter(storage: IStorageStore): Router {
         state,
         codeChallenge,
         scopes,
+        resource,
       });
 
       // Return authUrl to client or redirect
@@ -585,6 +603,7 @@ export function createMcpRouter(storage: IStorageStore): Router {
           clientId: session.clientId,
           clientSecret: session.clientSecret,
           codeVerifier: session.codeVerifier,
+          resource: session.resource,
         });
       } catch (exchangeErr: any) {
         return res.redirect(appendQueryParam(sanitizeReturnUrl(sessionReturnUrl), 'mcp_error', exchangeErr.message));
@@ -652,7 +671,12 @@ export function createMcpRouter(storage: IStorageStore): Router {
         }));
       }
 
-      const connectionId = `mcp-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+      // Reuse existing connection ID if re-authorizing the same MCP server
+      const existingConnections = await storage.getMcpConnections(session.ownerId);
+      const existingMatch = existingConnections.find(
+        (c) => c.serverUrl?.replace(/\/+$/, '') === session.serverUrl.replace(/\/+$/, '')
+      );
+      const connectionId = existingMatch?.id || `mcp-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
       const encryptedCredentials = authManager.encryptCredentials({
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
@@ -660,6 +684,8 @@ export function createMcpRouter(storage: IStorageStore): Router {
         clientId: session.clientId,
         clientSecret: session.clientSecret,
         tokenEndpoint: session.tokenEndpoint,
+        resource: session.resource,
+        scope: tokens.scope,
       });
 
       const record: McpConnectionRecord = {

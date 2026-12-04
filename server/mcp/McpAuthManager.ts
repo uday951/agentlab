@@ -14,14 +14,47 @@ export class McpAuthManager {
   }
 
   /**
-   * Discovers OAuth Authorization Server Metadata according to RFC 8414
+   * Discovers OAuth Protected Resource (RFC 9728) & Authorization Server Metadata (RFC 8414)
    */
   public async discoverOAuthMetadata(serverUrl: string): Promise<McpOAuthMetadata | null> {
     const cleanUrl = serverUrl.replace(/\/+$/, '');
-    const discoveryUrls = [
+    let resourceIdentifier: string | undefined;
+    let resourceScopes: string[] | undefined;
+    const discoveryUrls: string[] = [];
+
+    // 1. Try RFC 9728 OAuth Protected Resource Metadata first (required by MCP auth spec)
+    try {
+      const prmUrl = `${cleanUrl}/.well-known/oauth-protected-resource`;
+      await validateSafeMcpUrl(prmUrl);
+      const prmRes = await fetch(prmUrl, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (prmRes.ok) {
+        const prmJson = await prmRes.json();
+        resourceIdentifier = prmJson.resource || cleanUrl;
+        if (Array.isArray(prmJson.scopes_supported)) {
+          resourceScopes = prmJson.scopes_supported;
+        }
+        if (Array.isArray(prmJson.authorization_servers)) {
+          for (const authServer of prmJson.authorization_servers) {
+            const cleanAuth = String(authServer).replace(/\/+$/, '');
+            discoveryUrls.push(
+              `${cleanAuth}/.well-known/oauth-authorization-server`,
+              `${cleanAuth}/.well-known/openid-configuration`
+            );
+          }
+        }
+      }
+    } catch {
+      // Protected resource metadata not present; fall back to direct AS discovery
+    }
+
+    discoveryUrls.push(
       `${cleanUrl}/.well-known/oauth-authorization-server`,
-      `${cleanUrl}/.well-known/openid-configuration`,
-    ];
+      `${cleanUrl}/.well-known/openid-configuration`
+    );
 
     for (const url of discoveryUrls) {
       try {
@@ -42,6 +75,8 @@ export class McpAuthManager {
               registration_endpoint: json.registration_endpoint,
               jwks_uri: json.jwks_uri,
               scopes_supported: json.scopes_supported || [],
+              resource: resourceIdentifier,
+              resource_scopes_supported: resourceScopes,
               code_challenge_methods_supported: json.code_challenge_methods_supported || [],
               token_endpoint_auth_methods_supported: json.token_endpoint_auth_methods_supported || [],
               client_id_metadata_document_supported: json.client_id_metadata_document_supported,
@@ -116,7 +151,7 @@ export class McpAuthManager {
   }
 
   /**
-   * Generates authorization URL with PKCE and exact redirect URI
+   * Generates authorization URL with PKCE, RFC 8707 resource indicator, and exact redirect URI
    */
   public buildAuthorizationUrl(options: {
     authorizationEndpoint: string;
@@ -125,8 +160,9 @@ export class McpAuthManager {
     state: string;
     codeChallenge?: string;
     scopes?: string[];
+    resource?: string;
   }): string {
-    const { authorizationEndpoint, clientId, redirectUri, state, codeChallenge, scopes } = options;
+    const { authorizationEndpoint, clientId, redirectUri, state, codeChallenge, scopes, resource } = options;
 
     const params = new URLSearchParams({
       response_type: 'code',
@@ -144,6 +180,10 @@ export class McpAuthManager {
       params.set('scope', scopes.join(' '));
     }
 
+    if (resource) {
+      params.set('resource', resource);
+    }
+
     return `${authorizationEndpoint}?${params.toString()}`;
   }
 
@@ -157,8 +197,9 @@ export class McpAuthManager {
     clientId: string;
     clientSecret?: string;
     codeVerifier?: string;
+    resource?: string;
   }): Promise<McpOAuthCredentials> {
-    const { tokenEndpoint, code, redirectUri, clientId, clientSecret, codeVerifier } = options;
+    const { tokenEndpoint, code, redirectUri, clientId, clientSecret, codeVerifier, resource } = options;
 
     await validateSafeMcpUrl(tokenEndpoint);
 
@@ -171,6 +212,9 @@ export class McpAuthManager {
 
     if (codeVerifier) {
       bodyParams.set('code_verifier', codeVerifier);
+    }
+    if (resource) {
+      bodyParams.set('resource', resource);
     }
 
     const headers: Record<string, string> = {
@@ -209,6 +253,84 @@ export class McpAuthManager {
   }
 
   /**
+   * Decrypts connection credentials and automatically refreshes OAuth access tokens
+   * when expired or when `forceRefresh` is requested.
+   */
+  public async resolveConnectionAuth(
+    connection: {
+      serverUrl?: string;
+      authType?: string;
+      encryptedCredentials?: string;
+    },
+    options?: {
+      forceRefresh?: boolean;
+      onRefreshed?: (encryptedCredentials: string) => Promise<void>;
+    }
+  ): Promise<{
+    bearerToken?: string;
+    apiKey?: string;
+    refreshed: boolean;
+    refreshError?: string;
+  }> {
+    if (!connection.encryptedCredentials) {
+      return { refreshed: false };
+    }
+
+    const creds = this.decryptCredentials<Record<string, any>>(connection.encryptedCredentials);
+    let bearerToken: string | undefined = creds.accessToken || creds.bearerToken;
+    const apiKey: string | undefined = creds.apiKey;
+
+    const isOAuth = connection.authType === 'oauth_dcr' || connection.authType === 'oauth_client_credentials';
+    const isExpired = typeof creds.expiresAt === 'number' && Date.now() >= creds.expiresAt - 60_000;
+    const shouldRefresh = Boolean(creds.refreshToken && creds.clientId && (options?.forceRefresh || isExpired));
+
+    if (isOAuth && shouldRefresh) {
+      try {
+        let tokenEndpoint: string | undefined = creds.tokenEndpoint;
+        let resource: string | undefined = creds.resource;
+        if ((!tokenEndpoint || !resource) && connection.serverUrl) {
+          const meta = await this.discoverOAuthMetadata(connection.serverUrl);
+          tokenEndpoint = tokenEndpoint || meta?.token_endpoint;
+          resource = resource || meta?.resource || connection.serverUrl.replace(/\/+$/, '');
+        }
+        if (tokenEndpoint) {
+          const refreshedTokens = await this.refreshAccessToken({
+            tokenEndpoint,
+            refreshToken: creds.refreshToken,
+            clientId: creds.clientId,
+            clientSecret: creds.clientSecret,
+            resource,
+          });
+          const updatedPayload = {
+            ...creds,
+            accessToken: refreshedTokens.accessToken,
+            refreshToken: refreshedTokens.refreshToken || creds.refreshToken,
+            expiresAt: refreshedTokens.expiresAt,
+            tokenEndpoint,
+            resource,
+          };
+          const newEncrypted = this.encryptCredentials(updatedPayload);
+          connection.encryptedCredentials = newEncrypted;
+          if (options?.onRefreshed) {
+            await options.onRefreshed(newEncrypted);
+          }
+          bearerToken = refreshedTokens.accessToken;
+          return { bearerToken, apiKey, refreshed: true };
+        }
+      } catch (err: any) {
+        return {
+          bearerToken,
+          apiKey,
+          refreshed: false,
+          refreshError: err?.message || 'OAuth token refresh failed',
+        };
+      }
+    }
+
+    return { bearerToken, apiKey, refreshed: false };
+  }
+
+  /**
    * Refreshes expired access tokens
    */
   public async refreshAccessToken(options: {
@@ -216,8 +338,9 @@ export class McpAuthManager {
     refreshToken: string;
     clientId: string;
     clientSecret?: string;
+    resource?: string;
   }): Promise<McpOAuthCredentials> {
-    const { tokenEndpoint, refreshToken, clientId, clientSecret } = options;
+    const { tokenEndpoint, refreshToken, clientId, clientSecret, resource } = options;
 
     await validateSafeMcpUrl(tokenEndpoint);
 
@@ -226,6 +349,10 @@ export class McpAuthManager {
       refresh_token: refreshToken,
       client_id: clientId,
     });
+
+    if (resource) {
+      bodyParams.set('resource', resource);
+    }
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/x-www-form-urlencoded',

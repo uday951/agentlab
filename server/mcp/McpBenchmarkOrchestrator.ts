@@ -31,31 +31,109 @@ export class McpBenchmarkOrchestrator {
       job.logs.push(`[${new Date().toISOString()}] Connecting to MCP server [${connection.displayName}]...`);
       await this.saveJob(job);
 
-      // Decrypt credentials if needed
+      // Decrypt credentials & automatically refresh expired OAuth access tokens
       let bearerToken: string | undefined;
       let apiKey: string | undefined;
 
+      const persistRefreshedCredentials = async (encryptedCredentials: string) => {
+        connection.encryptedCredentials = encryptedCredentials;
+        connection.connectionStatus = 'connected';
+        connection.lastError = undefined;
+        try {
+          await this.storage.saveMcpConnection?.(connection);
+        } catch {
+          // Non-fatal in mock storage
+        }
+      };
+
       if (connection.encryptedCredentials) {
         try {
-          const creds = this.authManager.decryptCredentials<any>(connection.encryptedCredentials);
-          bearerToken = creds.accessToken || creds.bearerToken;
-          apiKey = creds.apiKey;
+          const auth = await this.authManager.resolveConnectionAuth(connection, {
+            onRefreshed: persistRefreshedCredentials,
+          });
+          bearerToken = auth.bearerToken;
+          apiKey = auth.apiKey;
+          if (auth.refreshed) {
+            job.logs.push('OAuth access token was expired and refreshed automatically.');
+          } else if (auth.refreshError) {
+            job.logs.push(`Warning: OAuth token refresh failed (${auth.refreshError}). Attempting call with existing token.`);
+          }
         } catch (decryptErr: any) {
           job.logs.push(`Warning: Failed to decrypt credentials: ${decryptErr.message}`);
         }
       }
 
-      const client = new UniversalMcpClient({
-        transport: connection.transport,
-        serverUrl: connection.serverUrl,
-        localCommand: connection.localCommand,
-        localArgs: connection.localArgs,
-        localEnv: connection.localEnv,
-        localCwd: connection.localCwd,
-        bearerToken,
-        apiKey,
-        headers: connection.headers,
-      });
+      const buildClient = (token?: string) =>
+        new UniversalMcpClient({
+          transport: connection.transport,
+          serverUrl: connection.serverUrl,
+          localCommand: connection.localCommand,
+          localArgs: connection.localArgs,
+          localEnv: connection.localEnv,
+          localCwd: connection.localCwd,
+          bearerToken: token,
+          apiKey,
+          headers: connection.headers,
+        });
+
+      let client = buildClient(bearerToken);
+      let attemptedForceRefresh = false;
+
+      const isAuthFailure = (err: any): boolean => {
+        const msg = String(err?.message || '').toLowerCase();
+        return (
+          msg.includes('(401)') ||
+          msg.includes('http 401') ||
+          msg.includes('not authenticated') ||
+          msg.includes('unauthorized') ||
+          msg.includes('invalid_token') ||
+          msg.includes('-32001')
+        );
+      };
+
+      const refreshAndReconnect = async (reason: string): Promise<boolean> => {
+        if (attemptedForceRefresh || !connection.encryptedCredentials) return false;
+        attemptedForceRefresh = true;
+        job.logs.push(`Authentication rejected (${reason}). Attempting OAuth token refresh...`);
+        const refreshedAuth = await this.authManager.resolveConnectionAuth(connection, {
+          forceRefresh: true,
+          onRefreshed: persistRefreshedCredentials,
+        });
+        if (refreshedAuth.refreshed && refreshedAuth.bearerToken) {
+          bearerToken = refreshedAuth.bearerToken;
+          client.close();
+          client = buildClient(bearerToken);
+          await client.initialize().catch(() => undefined);
+          job.logs.push('Successfully refreshed OAuth token and re-initialized MCP client.');
+          return true;
+        }
+        // Refresh failed or not an OAuth refreshable connection — mark disconnected so UI prompts Reconnect
+        connection.connectionStatus = 'disconnected';
+        connection.lastError = refreshedAuth.refreshError || 'OAuth session expired (HTTP 401). Please reconnect.';
+        try {
+          await this.storage.saveMcpConnection?.(connection);
+        } catch {
+          // Ignore
+        }
+        return false;
+      };
+
+      const callToolWithAuthRetry = async (toolName: string, args: Record<string, any>) => {
+        try {
+          return await client.callTool(toolName, args);
+        } catch (err: any) {
+          if (isAuthFailure(err)) {
+            const recovered = await refreshAndReconnect(err.message);
+            if (recovered) {
+              return await client.callTool(toolName, args);
+            }
+            throw new Error(
+              `OAuth session expired for "${connection.displayName}". Please reconnect the server in Manage Connections to re-authorize. (${err.message})`
+            );
+          }
+          throw err;
+        }
+      };
 
       // 1. Handshake
       try {
@@ -71,7 +149,16 @@ export class McpBenchmarkOrchestrator {
         tools = await client.listTools();
         job.logs.push(`Discovered ${tools.length} active tools from MCP server.`);
       } catch (toolsErr: any) {
-        job.logs.push(`Live tool discovery notice: ${toolsErr.message}. Using stored tools.`);
+        if (isAuthFailure(toolsErr) && (await refreshAndReconnect(toolsErr.message))) {
+          try {
+            tools = await client.listTools();
+            job.logs.push(`Discovered ${tools.length} active tools from MCP server after token refresh.`);
+          } catch (retryErr: any) {
+            job.logs.push(`Live tool discovery notice: ${retryErr.message}. Using stored tools.`);
+          }
+        } else {
+          job.logs.push(`Live tool discovery notice: ${toolsErr.message}. Using stored tools.`);
+        }
       }
 
       // Fallback to connection's stored discovered tools if needed
@@ -117,7 +204,7 @@ export class McpBenchmarkOrchestrator {
 
         if (schemaProps.workspace_id) {
           try {
-            const wsRes = await client.callTool('list_workspaces', {});
+            const wsRes = await callToolWithAuthRetry('list_workspaces', {});
             const wsList = Array.isArray(wsRes) ? wsRes : (wsRes?.workspaces || []);
             if (wsList.length > 0 && wsList[0]?.id) {
               args.workspace_id = wsList[0].id;
@@ -130,7 +217,7 @@ export class McpBenchmarkOrchestrator {
           }
         }
 
-        const result = await client.callTool(creationTool.name, args);
+        const result = await callToolWithAuthRetry(creationTool.name, args);
         job.logs.push(`Task submitted successfully. Tool output: ${JSON.stringify(result)?.substring(0, 300)}`);
 
         // Check if output contains project ID or URL
@@ -144,7 +231,7 @@ export class McpBenchmarkOrchestrator {
         await this.saveJob(job);
 
         const args: Record<string, any> = { message: job.taskPrompt, prompt: job.taskPrompt };
-        const result = await client.callTool(generationTool.name, args);
+        const result = await callToolWithAuthRetry(generationTool.name, args);
         job.logs.push(`Generation response received: ${JSON.stringify(result)?.substring(0, 300)}`);
       } else {
         job.logs.push('Note: Connected MCP server does not expose project creation or generation tools.');
@@ -175,7 +262,7 @@ export class McpBenchmarkOrchestrator {
       }
 
       try {
-        const retrievalRes = await client.callTool(retrievalTool.name, retrievalArgs);
+        const retrievalRes = await callToolWithAuthRetry(retrievalTool.name, retrievalArgs);
         job.logs.push(`Retrieved project data from server.`);
 
         // If files array returned

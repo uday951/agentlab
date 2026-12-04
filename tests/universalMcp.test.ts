@@ -677,3 +677,144 @@ test('McpBenchmarkOrchestrator: truthfully reports failure when code retrieval i
     server.close();
   }
 });
+
+test('McpAuthManager: resolveConnectionAuth refreshes expired OAuth access tokens', async () => {
+  const authManager = new McpAuthManager('test-secret');
+  const encrypted = authManager.encryptCredentials({
+    accessToken: 'expired-token',
+    refreshToken: 'valid-refresh-token',
+    expiresAt: Date.now() - 10_000,
+    clientId: 'client-123',
+    tokenEndpoint: 'https://lovable.dev/oauth/token',
+  });
+
+  const conn = {
+    serverUrl: 'https://mcp.lovable.dev',
+    authType: 'oauth_dcr',
+    encryptedCredentials: encrypted,
+  };
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: any) => {
+    assert.equal(String(url), 'https://lovable.dev/oauth/token');
+    return new Response(
+      JSON.stringify({
+        access_token: 'fresh-access-token',
+        refresh_token: 'fresh-refresh-token',
+        expires_in: 3600,
+        token_type: 'Bearer',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  }) as any;
+
+  let persistedEnc = '';
+  try {
+    const result = await authManager.resolveConnectionAuth(conn, {
+      onRefreshed: async (newEnc) => {
+        persistedEnc = newEnc;
+      },
+    });
+    assert.equal(result.refreshed, true);
+    assert.equal(result.bearerToken, 'fresh-access-token');
+    assert.ok(persistedEnc.length > 0);
+    const decrypted = authManager.decryptCredentials<any>(persistedEnc);
+    assert.equal(decrypted.accessToken, 'fresh-access-token');
+    assert.equal(decrypted.refreshToken, 'fresh-refresh-token');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('McpBenchmarkOrchestrator: marks connection disconnected with actionable error on 401 when refresh fails', async () => {
+  const store = new MockMcpStorage();
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      const msg = JSON.parse(body || '{}');
+      if (msg.method === 'initialize') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: msg.id,
+            result: { protocolVersion: '2024-11-05', serverInfo: { name: 'mock-auth', version: '1.0.0' } },
+          })
+        );
+      } else {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Not authenticated' }, id: null }));
+      }
+    });
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const port = (server.address() as any).port;
+  const authManager = new McpAuthManager();
+
+  try {
+    const connRecord: McpConnectionRecord = {
+      id: 'conn-auth-fail',
+      ownerId: 'test-user',
+      displayName: 'Lovable Platform',
+      preset: 'lovable',
+      transport: 'streamable_http',
+      serverUrl: `http://127.0.0.1:${port}/mcp`,
+      authType: 'oauth_dcr',
+      encryptedCredentials: authManager.encryptCredentials({
+        accessToken: 'stale-token',
+      }),
+      connectionStatus: 'connected',
+      discoveredTools: [
+        {
+          name: 'create_project',
+          description: 'Create project',
+          inputSchema: { type: 'object', properties: { prompt: { type: 'string' } } },
+          isReadOnly: false,
+          requiresApproval: true,
+          isBenchmarkCapable: true,
+          category: 'project_creation',
+        },
+      ],
+      discoveredResources: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await store.saveMcpConnection(connRecord);
+
+    const orchestrator = new McpBenchmarkOrchestrator(store as any);
+    const job: McpBenchmarkJob = {
+      id: 'mcp-job-401',
+      connectionId: connRecord.id,
+      ownerId: 'test-user',
+      taskPrompt: 'Build a dashboard',
+      benchmarkCategory: 'auto',
+      status: 'pending',
+      mappedTools: {},
+      supportedCapabilities: {
+        canCreateProject: true,
+        canGenerateCode: true,
+        canRetrieveCode: false,
+        canExecuteTests: false,
+      },
+      logs: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await store.saveMcpBenchmarkJob(job);
+
+    await orchestrator.executeBenchmark(job, connRecord);
+
+    const failedJob = await store.getMcpBenchmarkJob(job.id);
+    assert.ok(failedJob);
+    assert.equal(failedJob.status, 'failed');
+    assert.equal(failedJob.failureType, 'auth');
+    assert.ok(failedJob.failureReason?.includes('Please reconnect the server in Manage Connections'));
+
+    const updatedConn = await store.getMcpConnection(connRecord.id);
+    assert.equal(updatedConn?.connectionStatus, 'disconnected');
+  } finally {
+    server.close();
+  }
+});

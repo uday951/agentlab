@@ -72,6 +72,8 @@ export interface McpOAuthMetadata {
   registration_endpoint?: string;
   jwks_uri?: string;
   scopes_supported?: string[];
+  resource?: string;
+  resource_scopes_supported?: string[];
   code_challenge_methods_supported?: string[];
   token_endpoint_auth_methods_supported?: string[];
   client_id_metadata_document_supported?: boolean;
