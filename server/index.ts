@@ -15,6 +15,7 @@ import { createDemoRouter } from './routes/demoRoutes.ts';
 import { createInfrastructureRouter } from './routes/infrastructureRoutes.ts';
 import { createBenchmarkRouter } from './routes/benchmarkRoutes.ts';
 import { createMcpRouter } from './routes/mcpRoutes.ts';
+import { createArenaRouter } from './routes/arenaRoutes.ts';
 
 dotenv.config();
 
@@ -95,6 +96,7 @@ async function startServer() {
   app.use('/api/infrastructure', createInfrastructureRouter(storage));
   app.use('/api/benchmark', createBenchmarkRouter(storage));
   app.use('/api/mcp', createMcpRouter(storage));
+  app.use('/api/arena', createArenaRouter(storage));
 
   // Centralized Error Handling Middleware
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

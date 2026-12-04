@@ -12,6 +12,9 @@ import { SettingsView } from '../components/app/SettingsView';
 import { InfrastructureView } from '../components/app/InfrastructureView';
 import { BenchmarkDashboard } from '../components/app/BenchmarkDashboard';
 import { ProviderComparisonView } from '../components/app/ProviderComparisonView';
+import { ScenarioLab, type LabPreset } from '../components/lab/ScenarioLab';
+import { LabReports } from '../components/lab/LabReports';
+import { HomeDashboard } from '../components/lab/HomeDashboard';
 import { api, type SystemHealth } from '../lib/api';
 import { AlertTriangle, Database } from 'lucide-react';
 
@@ -28,9 +31,61 @@ export default function AppPage() {
   const [activeExperimentId, setActiveExperimentId] = useState<string | undefined>(undefined);
   const [isSimulating, setIsSimulating] = useState(false);
   const [health, setHealth] = useState<SystemHealth | null>(null);
+  const [labRunId, setLabRunId] = useState<string | undefined>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('run') || undefined : undefined
+  );
+  const [labView, setLabView] = useState<'live' | 'report' | undefined>(() =>
+    typeof window !== 'undefined' ? ((new URLSearchParams(window.location.search).get('view') as any) || undefined) : undefined
+  );
+  const [labPreset, setLabPreset] = useState<LabPreset | null>(null);
+  const [labKey, setLabKey] = useState(0);
+  const [labLive, setLabLive] = useState(false);
+
+  const go = (tab: string, keepRun = false) => {
+    setActive(tab);
+    const u = new URL(window.location.href);
+    u.searchParams.set('tab', tab);
+    if (tab !== 'lab' || !keepRun) {
+      u.searchParams.delete('run');
+      u.searchParams.delete('view');
+    }
+    window.history.replaceState(null, '', u.toString());
+    window.scrollTo({ top: 0 });
+  };
+
+  const runLiveDemo = () => {
+    setLabRunId(undefined);
+    setLabView(undefined);
+    setLabPreset({ agent: { kind: 'builtin-reference', name: 'AgentLab Reference Agent' }, domainId: 'telecom', speed: 'cinematic', autoLaunch: true });
+    setLabKey((k) => k + 1);
+    go('lab');
+  };
+
+  const newLabTest = () => {
+    setLabRunId(undefined);
+    setLabView(undefined);
+    setLabPreset(null);
+    setLabKey((k) => k + 1);
+    go('lab');
+  };
+
+  const openLabRun = (id: string, view: 'live' | 'report' = 'report') => {
+    setLabRunId(id);
+    setLabView(view);
+    setLabPreset(null);
+    setLabKey((k) => k + 1);
+    go('lab', true);
+    const u = new URL(window.location.href);
+    u.searchParams.set('run', id);
+    u.searchParams.set('view', view);
+    window.history.replaceState(null, '', u.toString());
+  };
 
   useEffect(() => {
-    api.getHealth().then(setHealth).catch(() => {});
+    const check = () => api.getHealth().then(setHealth).catch(() => {});
+    check();
+    const t = setInterval(check, 8000);
+    return () => clearInterval(t);
   }, []);
 
   const handleRunQuickDemo = async () => {
@@ -67,6 +122,27 @@ export default function AppPage() {
   const renderContent = () => {
     switch (active) {
       case 'overview':
+        return <HomeDashboard onRunDemo={runLiveDemo} onNewTest={newLabTest} onOpenRun={(id) => openLabRun(id)} onNavigate={go} />;
+      case 'lab':
+        return (
+          <ScenarioLab
+            key={labKey}
+            initialRunId={labRunId}
+            initialView={labView}
+            preset={labPreset}
+            onPresetConsumed={() => setLabPreset(null)}
+            onOpenCoding={() => go('benchmarks')}
+            onOpenReports={() => go('lab-reports')}
+            onRunningChange={setLabLive}
+          />
+        );
+      case 'lab-reports':
+        return (
+          <div className="p-4 sm:p-6 lg:p-8 pb-20 max-w-[1500px] mx-auto">
+            <LabReports onOpen={(id) => openLabRun(id)} onNewTest={newLabTest} />
+          </div>
+        );
+      case 'legacy-overview':
         return <OverviewPanel onNavigate={handleNavigate} onRunQuickDemo={handleRunQuickDemo} />;
       case 'benchmarks':
       case 'coding-benchmarks':
@@ -110,7 +186,7 @@ export default function AppPage() {
       case 'settings':
         return <SettingsView />;
       default:
-        return <OverviewPanel onNavigate={handleNavigate} onRunQuickDemo={handleRunQuickDemo} />;
+        return <HomeDashboard onRunDemo={runLiveDemo} onNewTest={newLabTest} onOpenRun={(id) => openLabRun(id)} onNavigate={go} />;
     }
   };
 
@@ -118,18 +194,19 @@ export default function AppPage() {
     <div className="bg-ivory-dark min-h-screen text-burgundy overflow-x-hidden">
       <AppSidebar
         active={active}
-        setActive={setActive}
+        setActive={(t) => (t === 'lab' ? newLabTest() : go(t))}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        isSimulating={isSimulating}
+        isSimulating={labLive || isSimulating}
       />
       <AppTopBar
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onRunQuickDemo={handleRunQuickDemo}
-        onNewExperiment={() => setActive('experiments')}
+        onRunQuickDemo={runLiveDemo}
+        onNewExperiment={newLabTest}
         activeExperimentId={activeExperimentId}
-        isSimulating={isSimulating}
+        isSimulating={labLive}
+        activeTab={active}
       />
 
       {/* Main Content View */}
