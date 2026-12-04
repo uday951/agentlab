@@ -1,3 +1,4 @@
+import { API_ORIGIN } from './apiBase';
 export interface Agent {
   id: string;
   name: string;
@@ -217,7 +218,7 @@ export interface SystemHealth {
   timestamp: string;
 }
 
-const API_BASE = '/api';
+const API_BASE = `${API_ORIGIN}/api`;
 
 export const api = {
   // Health & Telemetry

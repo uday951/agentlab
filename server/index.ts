@@ -142,7 +142,29 @@ async function startServer() {
     console.log(`📡 Telemetry & Health: http://localhost:${PORT}/api/health`);
     console.log(`💾 Database: MONGODB (${storage.isConnected() ? 'ONLINE' : 'UNCONFIGURED / DISCONNECTED'})`);
     console.log('──────────────────────────────────────────────────────');
+    startSelfPing();
   });
+}
+
+// Render's free plan spins a web service down after ~15 minutes without inbound traffic.
+// Pinging our own public URL every few minutes counts as traffic and keeps the instance warm.
+// Render sets RENDER_EXTERNAL_URL automatically; SELF_PING_URL overrides it; SELF_PING=off disables.
+function startSelfPing() {
+  const base = (process.env.SELF_PING_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+  if (!base || process.env.SELF_PING === 'off') return;
+  const minutes = Math.max(1, Number(process.env.SELF_PING_INTERVAL_MIN) || 10);
+  const url = `${base}/api/health`;
+  const ping = async () => {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      console.log(`🔁 Self-ping ${url} → ${res.status}`);
+    } catch (err: any) {
+      console.warn(`🔁 Self-ping ${url} failed: ${err?.message || err}`);
+    }
+  };
+  console.log(`🔁 Self-ping enabled: ${url} every ${minutes} min`);
+  setTimeout(ping, 60_000);
+  setInterval(ping, minutes * 60_000).unref();
 }
 
 startServer().catch((err) => {
